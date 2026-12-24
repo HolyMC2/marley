@@ -41,6 +41,25 @@ class HealthcareServiceUnitType(Document):
 		if self.inpatient_occupancy and self.is_billable and not self.item:
 			self.create_service_unit_item()
 
+		self.validate_unique_item()
+
+	def validate_unique_item(self):
+		# Occupancy billing aggregates charges by item, so each billable item must map
+		# to a single Service Unit Type to keep its billing parameters unambiguous.
+		if not (self.is_billable and self.item):
+			return
+		duplicate = frappe.db.exists(
+			"Healthcare Service Unit Type",
+			{"item": self.item, "is_billable": 1, "name": ("!=", self.name)},
+		)
+		if duplicate:
+			frappe.throw(
+				_("Item {0} is already linked to Service Unit Type {1}").format(
+					frappe.bold(self.item), frappe.bold(duplicate)
+				),
+				title=_("Duplicate Item"),
+			)
+
 	def on_trash(self):
 		if self.item:
 			try:
@@ -104,13 +123,12 @@ def create_item(doc):
 	# insert item price
 	# get item price list to insert item price
 	price_list_name = frappe.db.get_value("Price List", {"selling": 1})
-	if doc.rate:
-		make_item_price(item.name, price_list_name, doc.rate)
-		item.standard_rate = doc.rate
-	else:
-		make_item_price(item.name, price_list_name, 0.0)
-		item.standard_rate = 0.0
-
+	rate = doc.rate or 0.0
+	make_item_price(item.name, price_list_name, rate)
+	# ERPNext's Item Price hook updates the persisted Item and its timestamp.
+	# Continue from that revision instead of saving the pre-price snapshot.
+	item.reload()
+	item.standard_rate = rate
 	item.save(ignore_permissions=True)
 
 	# Set item in the doc
