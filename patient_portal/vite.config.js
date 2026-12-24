@@ -24,8 +24,7 @@ export default defineConfig({
     },
   },
   build: {
-    // vite 5 defaults to .vite/manifest.json; www/patient-portal/index.py reads manifest.json
-    manifest: 'manifest.json',
+    manifest: true,
     outDir: path.resolve(__dirname, "../healthcare/public/patient_portal/assets"),
 		emptyOutDir: true,
     rollupOptions: {
@@ -36,6 +35,7 @@ export default defineConfig({
   },
   optimizeDeps: {
     include: [
+      'frappe-ui > feather-icons',
       "tailwind.config.js",
       'engine.io-client',
     ],
