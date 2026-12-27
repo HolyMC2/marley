@@ -186,7 +186,7 @@ class TestInpatientMedicationEntry(HealthcareTestSuite):
 		self.ip_record.reload()
 		discharge_patient(self.ip_record)
 
-		for entry in frappe.get_all("Inpatient Medication Entry"):
+		for entry in frappe.get_all("Inpatient Medication Entry", {"docstatus": 1}):
 			doc = frappe.get_doc("Inpatient Medication Entry", entry.name)
 			doc.cancel()
 
